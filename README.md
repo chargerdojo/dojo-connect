@@ -159,10 +159,10 @@ It is a pipe. Test suites, checks and verdicts all run on ChargerDojo's servers.
 - It forwards **only** to the origins you name with `--target`. A request for any other host or
   port is refused. Loopback aliases match, so `localhost`, `127.0.0.1` and `[::1]` count as the
   same origin.
-- By default it forwards only to loopback, private-network, link-local, carrier-grade NAT
-  (`100.64.0.0/10`) and unspecified (`0.0.0.0/8`, `::`) addresses, and checks the address a name
-  resolves to every time it dials a request. The connector blocks the cloud metadata
-  addresses on its denylist even with `--allow-public-target`.
+- By default it forwards only to loopback, private-network and link-local unicast addresses,
+  carrier-grade NAT (`100.64.0.0/10`), addresses in `0.0.0.0/8` and the IPv6 unspecified address
+  (`::`). It checks the address a name resolves to every time it dials a request. The connector
+  blocks the cloud metadata addresses on its denylist even with `--allow-public-target`.
 - It needs no inbound access to your network.
 - One token, one machine. Start a connector elsewhere with the same token and the first one stops.
   Pair a second connector for a second machine. An organisation can pair up to ten.
