@@ -26,8 +26,9 @@ With it you can:
 - Send manual OCPI requests and complete a registration started from ChargerDojo.
 - Run it in CI next to the service under test, with the token from your secret store.
 
-Charging journeys, load runs and an incoming registration callback need a public endpoint or
-tunnel; they do not run through this connector. See
+Journeys and load runs against your own service need a public test endpoint. ChargerDojo refuses
+production endpoints for these runs. Use a public tunnel for a private test service. An incoming
+registration callback also needs a public tunnel. See
 [Test a private endpoint](https://docs.chargerdojo.com/guide/connect-a-local-endpoint#start-a-tunnel).
 
 This repository holds the released binaries for macOS, Linux and Windows. The source is not
@@ -35,25 +36,31 @@ published here.
 
 ## Install
 
-Pick your platform. The macOS and Linux blocks download the binary, check its published checksum,
-and install it on your `PATH`. On Windows, download and check it in a folder you control.
+Pick your platform. The macOS and Linux blocks download the binary, check it against its entry
+in the published `checksums.txt`, and install it on your `PATH` only when that check passes. They
+stop if a download fails, the entry is missing or the checksum does not match. On Windows,
+download and check it in a folder you control.
 
-**macOS, Apple silicon** (Intel: swap `darwin-arm64` for `darwin-amd64`):
+**macOS, Apple silicon** (Intel: set `BIN=dojo-connect-darwin-amd64`):
 
 ```sh
-curl -fsSLO https://github.com/chargerdojo/dojo-connect/releases/latest/download/dojo-connect-darwin-arm64
-curl -fsSLO https://github.com/chargerdojo/dojo-connect/releases/latest/download/checksums.txt
-shasum -a 256 --ignore-missing -c checksums.txt
-sudo install -m 755 dojo-connect-darwin-arm64 /usr/local/bin/dojo-connect
+BIN=dojo-connect-darwin-arm64
+curl -fsSLO "https://github.com/chargerdojo/dojo-connect/releases/latest/download/$BIN" &&
+curl -fsSLO https://github.com/chargerdojo/dojo-connect/releases/latest/download/checksums.txt &&
+grep "  $BIN\$" checksums.txt > "$BIN.sha256" &&
+shasum -a 256 -c "$BIN.sha256" &&
+sudo install -m 755 "$BIN" /usr/local/bin/dojo-connect
 ```
 
-**Linux, x86-64** (arm64: swap `linux-amd64` for `linux-arm64`):
+**Linux, x86-64** (arm64: set `BIN=dojo-connect-linux-arm64`):
 
 ```sh
-curl -fsSLO https://github.com/chargerdojo/dojo-connect/releases/latest/download/dojo-connect-linux-amd64
-curl -fsSLO https://github.com/chargerdojo/dojo-connect/releases/latest/download/checksums.txt
-sha256sum --ignore-missing -c checksums.txt
-sudo install -m 755 dojo-connect-linux-amd64 /usr/local/bin/dojo-connect
+BIN=dojo-connect-linux-amd64
+curl -fsSLO "https://github.com/chargerdojo/dojo-connect/releases/latest/download/$BIN" &&
+curl -fsSLO https://github.com/chargerdojo/dojo-connect/releases/latest/download/checksums.txt &&
+grep "  $BIN\$" checksums.txt > "$BIN.sha256" &&
+sha256sum -c "$BIN.sha256" &&
+sudo install -m 755 "$BIN" /usr/local/bin/dojo-connect
 ```
 
 **Windows, x86-64**, in PowerShell:
@@ -80,10 +87,11 @@ page if you would rather download by hand.
 > [!IMPORTANT]
 > **On macOS, download with `curl` rather than a browser.** We do not sign the binaries yet, so a
 > browser marks the file as quarantined and macOS kills the first run silently, leaving only an
-> exit code. If that has already happened, clear the mark and run it again:
+> exit code. If that has already happened, clear the mark in the download folder and run it
+> again:
 >
 > ```sh
-> xattr -d com.apple.quarantine <file>
+> xattr -d com.apple.quarantine ./dojo-connect-darwin-arm64
 > ```
 >
 > On Windows, SmartScreen warns instead: choose **More info**, then **Run anyway**. Verify the
@@ -93,14 +101,10 @@ page if you would rather download by hand.
 
 As an organisation admin, open **Testing**, then **Endpoints** in ChargerDojo. Choose **Add an
 endpoint**, then **Behind a local connector**, then **Pair a connector**. Give it a name you will
-recognise in endpoints and reports. Copy the pairing token when it appears; it is shown once. Run
-the binary next to your service:
+recognise in endpoints and reports. Copy the pairing token when it appears; it is shown once.
 
-```sh
-dojo-connect --target http://localhost:8000 --token <pairing token>
-```
-
-In Bash or zsh, read the token without echoing it or saving it in shell history:
+Run the binary next to your service. In Bash or zsh, read the token without echoing it or saving
+it in shell history:
 
 ```sh
 printf 'Pairing token: '
@@ -129,12 +133,12 @@ Keep the connector running until the suite finishes. Press Ctrl+C to stop it and
 | Flag | Meaning |
 | --- | --- |
 | `--target` | Where to forward, for example `http://localhost:8000`. Required. Repeat it for a service that answers on more than one port. |
-| `--token` | The pairing token. Or set `DOJO_CONNECTOR_TOKEN`. |
+| `--token` | The pairing token. Prefer `DOJO_CONNECTOR_TOKEN`, which keeps it out of the process list and shell history. |
 | `--name` | The name the connector announces, printed as `connected as target "<name>"`. Defaults to the machine's hostname. The app shows the name you gave when pairing. |
 | `--allow-public-target` | Forward to a target that resolves to a public address. Off by default. |
 | `--max-retries` | Give up after this many failed reconnects. The default is to keep trying. |
 | `--log-level` | `error`, `info` or `debug`. The default is `info`. |
-| `--server` | The connector gateway to connect to. Defaults to ChargerDojo's. It must be `wss://` unless the host is loopback, so the token is never sent in the clear. |
+| `--server` | The connector gateway to connect to. Defaults to ChargerDojo's gateway. Use `wss://`; `ws://` is accepted for loopback gateways. |
 | `--version` | Print the version and exit. |
 
 ### Exit codes
@@ -153,10 +157,11 @@ A CI job reads these.
 It is a pipe. Test suites, checks and verdicts all run on ChargerDojo's servers.
 
 - It forwards **only** to the origins you name with `--target`. A request for any other host or
-  port is refused.
+  port is refused. Loopback aliases match, so `localhost`, `127.0.0.1` and `[::1]` count as the
+  same origin.
 - By default it forwards only to loopback and private-network addresses, and checks the address a
-  name resolves to every time it dials a request. Cloud instance metadata addresses are always
-  refused.
+  name resolves to every time it dials a request. The connector blocks the cloud metadata
+  addresses on its denylist even with `--allow-public-target`.
 - It needs no inbound access to your network.
 - One token, one machine. Start a connector elsewhere with the same token and the first one stops.
   Pair a second connector for a second machine. An organisation can pair up to ten.
