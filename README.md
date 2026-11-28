@@ -49,6 +49,7 @@ curl -fsSLO "https://github.com/chargerdojo/dojo-connect/releases/latest/downloa
 curl -fsSLO https://github.com/chargerdojo/dojo-connect/releases/latest/download/checksums.txt &&
 grep "  $BIN\$" checksums.txt > "$BIN.sha256" &&
 shasum -a 256 -c "$BIN.sha256" &&
+sudo install -d /usr/local/bin &&
 sudo install -m 755 "$BIN" /usr/local/bin/dojo-connect
 ```
 
@@ -60,6 +61,7 @@ curl -fsSLO "https://github.com/chargerdojo/dojo-connect/releases/latest/downloa
 curl -fsSLO https://github.com/chargerdojo/dojo-connect/releases/latest/download/checksums.txt &&
 grep "  $BIN\$" checksums.txt > "$BIN.sha256" &&
 sha256sum -c "$BIN.sha256" &&
+sudo install -d /usr/local/bin &&
 sudo install -m 755 "$BIN" /usr/local/bin/dojo-connect
 ```
 
