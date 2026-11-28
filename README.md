@@ -135,7 +135,7 @@ Keep the connector running until the suite finishes. Press Ctrl+C to stop it and
 | Flag | Meaning |
 | --- | --- |
 | `--target` | Where to forward, for example `http://localhost:8000`. Required. Repeat it for a service that answers on more than one port. |
-| `--token` | The pairing token. Prefer `DOJO_CONNECTOR_TOKEN`, which keeps it out of the process list and shell history. |
+| `--token` | The pairing token. Prefer `DOJO_CONNECTOR_TOKEN`, which keeps it out of command-line arguments and shell history. |
 | `--name` | The name the connector announces, printed as `connected as target "<name>"`. Defaults to the machine's hostname. The app shows the name you gave when pairing. |
 | `--allow-public-target` | Forward to a target that resolves to a public address. Off by default. |
 | `--max-retries` | Give up after this many failed reconnects. The default is to keep trying. |
